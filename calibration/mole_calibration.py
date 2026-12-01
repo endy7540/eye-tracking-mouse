@@ -49,6 +49,8 @@ HIT_AT = 0.45                # 애니메이션 중 이 비율 지점에서 망�
 SUMMARY_SEC = 3.5            # 결과 화면을 보여주는 시간 (아무 키나 누르면 바로 넘어감)
 MOUSE_RADIUS_PX = 80         # [마우스 테스트 모드] 두더지 중심에서 이 반경 안이면 '보고 있다'로 판단
 FACE_LOST_WARN_SEC = 1.0     # 얼굴이 이 시간 이상 안 보이면 화면에 안내 문구 표시
+GRID_ONLY = True             # [변경] True = 두더지잡기(격자)만 하고 끝 (따라 보기·자세 변화·정확도 확인 생략)
+                             #        False로 바꾸면 예전처럼 4단계 모두 진행
 
 # 두더지 이미지(800x800) 안에서 코의 위치 비율 — 이 지점이 캘리브레이션 목표 지점에 오도록 그림
 MOLE_NOSE_Y = 0.52
@@ -219,6 +221,8 @@ class MoleCalibrationWindow(QtWidgets.QWidget):
             for i, s in enumerate(group, 1):
                 s["n"], s["total"] = i, len(group)
         steps += grid
+        if GRID_ONLY:                  # [변경] 두더지잡기(격자)만 하고 바로 숫자 맞추기로 넘어감
+            return steps
         steps.append({"kind": "banner", "title": "2단계 · 따라 보기",
                       "sub": "두더지가 땅을 파고 숨어서 움직여요 — 고개는 가만히, 흙더미를 눈으로만 따라가 주세요",
                       "dur": 3.0})
@@ -319,6 +323,9 @@ class MoleCalibrationWindow(QtWidgets.QWidget):
     def _advance(self):
         self.index += 1
         if self.index >= len(self.steps):
+            # [변경] 검증 단계가 없으면 그 시작에서 하던 학습을 여기서 함 (격자 데이터로 W 만들기)
+            if self.W is None and not self.mouse_mode:
+                self._fit_model()
             self.showing_summary = True
             self.summary_t0 = time.time()
             return
